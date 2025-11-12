@@ -1,0 +1,4 @@
+/* should not generate diagnostics */
+@plugin "my-plugin" {
+  plugin-property: 1;
+}

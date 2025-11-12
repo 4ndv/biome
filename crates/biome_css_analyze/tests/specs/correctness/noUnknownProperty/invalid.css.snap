@@ -1,7 +1,6 @@
 ---
 source: crates/biome_css_analyze/tests/spec_tests.rs
 expression: invalid.css
-snapshot_kind: text
 ---
 # Input
 ```css
@@ -11,6 +10,14 @@ a {
 
 a {
   my-property: 1;
+}
+
+/*
+  Tailwind @plugin directive should only be ignored when
+  `tailwindDirectives` is enabled in parser config
+*/
+@plugin "my-plugin" {
+  plugin-property: 1;
 }
 
 ```
@@ -44,6 +51,25 @@ invalid.css:6:3 lint/correctness/noUnknownProperty ━━━━━━━━━�
       │   ^^^^^^^^^^^
     7 │ }
     8 │ 
+  
+  i See CSS Specifications and browser specific properties for more details.
+  
+  i To resolve this issue, replace the unknown property with a valid CSS property.
+  
+
+```
+
+```
+invalid.css:14:3 lint/correctness/noUnknownProperty ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Unknown property is not allowed.
+  
+    12 │ */
+    13 │ @plugin "my-plugin" {
+  > 14 │   plugin-property: 1;
+       │   ^^^^^^^^^^^^^^^
+    15 │ }
+    16 │ 
   
   i See CSS Specifications and browser specific properties for more details.
   

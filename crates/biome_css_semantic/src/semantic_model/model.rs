@@ -2,7 +2,7 @@ use biome_css_syntax::{
     CssComplexSelector, CssComposesPropertyValue, CssCompoundSelector, CssContainerAtRule,
     CssDashedIdentifier, CssDeclaration, CssGenericComponentValueList, CssIdentifier,
     CssMediaAtRule, CssNestedQualifiedRule, CssQualifiedRule, CssRoot, CssStartingStyleAtRule,
-    CssSupportsAtRule,
+    CssSupportsAtRule, TwPluginAtRule,
 };
 use biome_rowan::{
     AstNode, AstNodeList, SyntaxNodeText, SyntaxResult, TextRange, TextSize, TokenText,
@@ -168,7 +168,7 @@ impl Rule {
 }
 
 declare_node_union! {
-    pub AnyRuleStart = CssQualifiedRule | CssNestedQualifiedRule | CssContainerAtRule | CssMediaAtRule | CssStartingStyleAtRule | CssSupportsAtRule
+    pub AnyRuleStart = CssQualifiedRule | CssNestedQualifiedRule | CssContainerAtRule | CssMediaAtRule | CssStartingStyleAtRule | CssSupportsAtRule | TwPluginAtRule
 }
 
 impl AnyRuleStart {
@@ -180,6 +180,7 @@ impl AnyRuleStart {
             Self::CssMediaAtRule(node) => node.syntax().text_trimmed_range(),
             Self::CssStartingStyleAtRule(node) => node.syntax().text_trimmed_range(),
             Self::CssSupportsAtRule(node) => node.syntax().text_trimmed_range(),
+            Self::TwPluginAtRule(node) => node.syntax().text_trimmed_range(),
         }
     }
 }

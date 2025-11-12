@@ -66,7 +66,8 @@ impl SemanticEventExtractor {
                 || kind == CSS_CONTAINER_AT_RULE
                 || kind == CSS_MEDIA_AT_RULE
                 || kind == CSS_STARTING_STYLE_AT_RULE
-                || kind == CSS_SUPPORTS_AT_RULE =>
+                || kind == CSS_SUPPORTS_AT_RULE
+                || kind == TW_PLUGIN_AT_RULE =>
             {
                 if let Some(start) = AnyRuleStart::cast(node.clone()) {
                     self.stash.push_back(SemanticEvent::RuleStart(start));

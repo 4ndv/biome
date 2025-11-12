@@ -5,3 +5,11 @@ a {
 a {
   my-property: 1;
 }
+
+/*
+  Tailwind @plugin directive should only be ignored when
+  `tailwindDirectives` is enabled in parser config
+*/
+@plugin "my-plugin" {
+  plugin-property: 1;
+}

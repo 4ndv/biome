@@ -8,7 +8,10 @@ use biome_rowan::{AstNode, TextRange};
 use biome_rule_options::no_unknown_property::NoUnknownPropertyOptions;
 use biome_string_case::StrLikeExtension;
 
-use crate::utils::{is_known_properties, vendor_prefixed};
+use crate::{
+    services::semantic::Semantic,
+    utils::{is_known_properties, vendor_prefixed},
+};
 
 declare_lint_rule! {
     /// Disallow unknown properties.
@@ -69,15 +72,28 @@ declare_lint_rule! {
 }
 
 impl Rule for NoUnknownProperty {
-    type Query = Ast<CssGenericProperty>;
+    type Query = Semantic<CssGenericProperty>;
     type State = TextRange;
     type Signals = Option<Self::State>;
     type Options = NoUnknownPropertyOptions;
 
     fn run(ctx: &RuleContext<Self>) -> Option<Self::State> {
         let node = ctx.query();
+        let model = ctx.model();
+
         let property_name = node.name().ok()?.to_trimmed_text();
         let property_name_lower = property_name.to_ascii_lowercase_cow();
+
+        if let Some(rule) = model.get_rule_by_range(node.range()) {
+            println!(
+                "Found rule for property {}: {:?}\n",
+                property_name_lower, rule
+            );
+        } else {
+            println!("No rule for property {property_name_lower}");
+            println!("All rules: {:?}\n", model.rules());
+        }
+
         if !property_name_lower.starts_with("--")
             // Ignore `composes` property.
             // See https://github.com/css-modules/css-modules/blob/master/docs/composition.md for more details.
