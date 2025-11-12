@@ -1,10 +1,11 @@
 use biome_analyze::{
-    Ast, Rule, RuleDiagnostic, RuleSource, context::RuleContext, declare_lint_rule,
+    AddVisitor, Phases, QueryMatch, Queryable, Rule, RuleDiagnostic, RuleSource, ServiceBag,
+    Visitor, VisitorContext, context::RuleContext, declare_lint_rule,
 };
 use biome_console::markup;
-use biome_css_syntax::CssGenericProperty;
+use biome_css_syntax::{CssGenericProperty, CssLanguage, TwPluginAtRule};
 use biome_diagnostics::Severity;
-use biome_rowan::{AstNode, TextRange};
+use biome_rowan::{AstNode, Language, SyntaxNode, TextRange, WalkEvent};
 use biome_rule_options::no_unknown_property::NoUnknownPropertyOptions;
 use biome_string_case::StrLikeExtension;
 
@@ -68,8 +69,70 @@ declare_lint_rule! {
     }
 }
 
+#[derive(Default)]
+struct NoUnknownPropertyVisitor {
+    within_tw_plugin_at_rule: bool,
+}
+
+impl Visitor for NoUnknownPropertyVisitor {
+    type Language = CssLanguage;
+
+    fn visit(
+        &mut self,
+        event: &WalkEvent<SyntaxNode<Self::Language>>,
+        mut ctx: VisitorContext<Self::Language>,
+    ) {
+        match event {
+            WalkEvent::Enter(node) => {
+                if let Some(rule) = TwPluginAtRule::cast_ref(node) {
+                    println!("!!!!!! INSIDE TwPluginAtRule {:?}", rule);
+                    self.within_tw_plugin_at_rule = true;
+                }
+            }
+            WalkEvent::Leave(node) => {
+                if let Some(_) = TwPluginAtRule::cast_ref(node) {
+                    self.within_tw_plugin_at_rule = false;
+                }
+
+                if let Some(property) = CssGenericProperty::cast_ref(node) {
+                    if !self.within_tw_plugin_at_rule {
+                        ctx.match_query(NoUnknownPropertyQuery(property));
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct NoUnknownPropertyQuery(CssGenericProperty);
+
+impl QueryMatch for NoUnknownPropertyQuery {
+    fn text_range(&self) -> TextRange {
+        self.0.range()
+    }
+}
+
+impl Queryable for NoUnknownPropertyQuery {
+    type Input = Self;
+    type Output = CssGenericProperty;
+    type Language = CssLanguage;
+    type Services = ();
+
+    fn build_visitor(
+        analyzer: &mut impl AddVisitor<Self::Language>,
+        _: &<Self::Language as Language>::Root,
+    ) {
+        analyzer.add_visitor(Phases::Syntax, NoUnknownPropertyVisitor::default);
+    }
+
+    fn unwrap_match(_: &ServiceBag, query: &Self::Input) -> Self::Output {
+        query.0.clone()
+    }
+}
+
 impl Rule for NoUnknownProperty {
-    type Query = Ast<CssGenericProperty>;
+    type Query = NoUnknownPropertyQuery;
     type State = TextRange;
     type Signals = Option<Self::State>;
     type Options = NoUnknownPropertyOptions;
